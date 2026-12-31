@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Enums\CustomerEnquiryStatusType;
 use App\Foundation\Model;
 
 class CustomerEnquiryStatus extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *

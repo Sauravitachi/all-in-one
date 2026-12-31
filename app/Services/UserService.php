@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Constants\Permission;
 use App\Http\Requests\Admin\ChangeAccountPasswordRequest;
 use App\Http\Requests\Admin\UserForceReleaseFreezeRequest;
 use App\Http\Requests\Admin\UserRequest;
+use App\Models\Company;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravolt\Avatar\Facade as Avatar;
@@ -23,7 +27,13 @@ class UserService extends Service
         $query->with([
             'roles' => fn (MorphToMany $query) => $query->orderBy('priority', 'asc'),
             'preferences',
+            'company:id,name',
         ]);
+
+        $query->when(
+            $request->filled('filter_company'),
+            fn (Builder $q) => $q->where('users.company_id', $request->integer('filter_company'))
+        );
 
         $query->withExists(['scamStatusFreezes', 'customerEnquiryFreezes']);
 
@@ -66,9 +76,10 @@ class UserService extends Service
     public function create(UserRequest $request): User
     {
         $user = new User($request->validated());
+        $user->company_id = $request->company()?->id;
         $user->avatar = $this->createAvatar($user);
         $user->save();
-        $user->syncRoles($request->validated('role', []));
+        $user->syncRoles([(int) $request->validated('role')]);
 
         return $user;
     }
@@ -82,9 +93,26 @@ class UserService extends Service
             }
             $user->save();
         }
-        $user->syncRoles($request->validated('role', []));
+        $user->syncRoles([(int) $request->validated('role')]);
 
         return true;
+    }
+
+    /**
+     * Roles this person may give to someone in the company. The role the person already has always stays possible.
+     */
+    public function assignableRoles(User $actor, ?Company $company, ?User $user = null): Collection
+    {
+        $query = Role::query()->forCompany($company, withPlatform: $actor->isPlatformOwner());
+
+        if (! $actor->isPlatformOwner() && ! $actor->isCompanyAdmin()) {
+            $query->whereIn('id', json_decode($actor->roles->first()?->user_creatable_roles ?? '[]'))
+                ->whereDoesntHave('permissions', fn (Builder $q) => $q->where('name', Permission::COMPANY_ADMIN->value));
+        }
+
+        $roles = $query->orderBy('name')->get();
+
+        return $roles->merge($user ? Role::whereKey($user->roles->modelKeys())->get() : [])->unique('id')->values();
     }
 
     public function changePassword(ChangeAccountPasswordRequest $request, User $user): bool

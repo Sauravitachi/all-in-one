@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Constants\ActivityEvent;
 use App\Constants\Permission;
+use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 use Yajra\DataTables\EloquentDataTable;
 
@@ -21,6 +22,11 @@ class UserActivityService extends Service
 
         if (! $user->can(Permission::VIEW_ALL_USERS_ACTIVITIES) && $user->can(Permission::VIEW_SELF_USERS_ACTIVITIES)) {
             $query->causedBy(causer: $user);
+        }
+
+        // The causer is only found if they are in the same company
+        if (! $user->isPlatformOwner()) {
+            $query->whereHasMorph('causer', [User::class]);
         }
 
         if ($filterUserId = $request->input('filter_user_id')) {

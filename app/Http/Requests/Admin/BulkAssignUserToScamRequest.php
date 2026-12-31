@@ -12,7 +12,7 @@ class BulkAssignUserToScamRequest extends \App\Foundation\FormRequest
 {
     public function validateStatusId(string $type, int $statusId, Permission $permission): bool
     {
-        $status = DB::table('scam_statuses')
+        $status = \App\Models\ScamStatus::toBase()
             ->where('is_file_required', 0)
             ->where('id', $statusId)->where('type', $type)->first();
 
@@ -36,7 +36,7 @@ class BulkAssignUserToScamRequest extends \App\Foundation\FormRequest
             'service_assignee_id' => ['nullable', 'integer', 'gte:0', $this->validateAssigneeRule('service')],
             'sales_status_id' => ['nullable', 'integer', 'gte:0', $this->validateStatusRule('sales')],
             'drafting_status_id' => ['nullable', 'integer', 'gte:0', $this->validateStatusRule('drafting')],
-            'source_id' => ['nullable', 'integer', 'gte:0', 'exists:scam_sources,id'],
+            'source_id' => ['nullable', 'integer', 'gte:0', \Illuminate\Validation\Rule::exists('scam_sources', 'id')->where(in_company())],
         ];
     }
 
@@ -66,7 +66,7 @@ class BulkAssignUserToScamRequest extends \App\Foundation\FormRequest
             if ($value == 0) {
                 return; // pass
             }
-            $exists = DB::table('scam_statuses')
+            $exists = \App\Models\ScamStatus::toBase()
                 ->where('is_file_required', 0)
                 ->where('id', $value)->where('type', $statusType)->exists();
             if (! $exists) {

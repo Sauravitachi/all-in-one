@@ -2,13 +2,33 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Role;
+use App\Models\Company;
+use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class UserRequest extends \App\Foundation\FormRequest
 {
+    /**
+     * The company the login is in, or is being added to. Only the platform owner can choose it.
+     */
+    public function company(): ?Company
+    {
+        if ($user = $this->editedUser()) {
+            return $user->company;
+        }
+
+        return $this->user()->isPlatformOwner() ? Company::find($this->integer('company_id')) : $this->user()->company;
+    }
+
+    private function editedUser(): ?User
+    {
+        $user = $this->route('user');
+
+        return $user instanceof User ? $user : null;
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -19,9 +39,7 @@ class UserRequest extends \App\Foundation\FormRequest
 
         $userId = $this->route('user');
 
-        $currentRole = $request->user()?->roles()->first();
-        $allowedRoleIds = json_decode($currentRole?->user_creatable_roles ?? '[]');
-        $allowedRoleNames = Role::whereIn('id', $allowedRoleIds)->pluck('name')->toArray();
+        $allowedRoleIds = $service->assignableRoles($request->user(), $this->company(), $this->editedUser())->modelKeys();
 
         $rules = [
             'name' => ['required', 'string', 'max:200'],
@@ -31,14 +49,17 @@ class UserRequest extends \App\Foundation\FormRequest
             'phone_number' => ['required', 'numeric', 'digits_between:10,14'],
             'role' => [
                 'required',
-                'string',
-                Rule::in($allowedRoleNames),
+                'integer',
+                Rule::in($allowedRoleIds),
             ],
             'quote' => ['nullable', 'string', 'max:500'],
 
         ];
 
         if (! $userId) {
+            if ($request->user()->isPlatformOwner()) {
+                $rules['company_id'] = ['required', 'integer', Rule::exists('companies', 'id')];
+            }
             $rules['password'] = ['required', 'string', 'min:8'];
             $rules['confirm_password'] = ['required', 'string', 'same:password'];
         }

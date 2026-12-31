@@ -29,17 +29,17 @@ class ChangeScamStatusRequest extends \App\Foundation\FormRequest
 
         return [
             'type' => ['required', 'string', Rule::in([ScamStatusType::SALES, ScamStatusType::DRAFTING])],
-            'status_id' => ['nullable', 'integer', Rule::exists('scam_statuses', 'id')],
+            'status_id' => ['nullable', 'integer', Rule::exists('scam_statuses', 'id')->where(in_company())],
             'ringing_count' => ['nullable', 'integer', 'between:1,10'],
             'files' => ['nullable', 'array'],
             'files.*' => ['integer', 'gt:0'],
 
             'first_name' => ['nullable', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
-            'email' => ['nullable', 'string', 'max:250', 'email', Rule::unique('customers', 'email')->ignore($ignoreEmail, 'email')],
+            'email' => ['nullable', 'string', 'max:250', 'email', Rule::unique('customers', 'email')->where(in_company())->ignore($ignoreEmail, 'email')],
             'scam_amount' => ['nullable', 'numeric', 'min:1', 'max:999999999999'],
-            'scam_type_id' => ['nullable', 'integer', Rule::exists('scam_types', 'id')],
-            'scam_registration_amount_id' => ['nullable', 'integer', Rule::exists('scam_registration_amounts', 'id')],
+            'scam_type_id' => ['nullable', 'integer', Rule::exists('scam_types', 'id')->where(in_company())],
+            'scam_registration_amount_id' => ['nullable', 'integer', Rule::exists('scam_registration_amounts', 'id')->where(in_company())],
         ];
     }
 
@@ -105,7 +105,7 @@ class ChangeScamStatusRequest extends \App\Foundation\FormRequest
         $validator->after(function ($validator): void {
             if ($statusId = $this->input('status_id')) {
                 // Fetch the is_file_required value from the database
-                $isFileRequired = DB::table('scam_statuses')
+                $isFileRequired = \App\Models\ScamStatus::toBase()
                     ->where('id', $statusId)
                     ->value('is_file_required');
 

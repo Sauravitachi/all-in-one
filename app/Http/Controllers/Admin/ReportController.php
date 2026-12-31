@@ -50,13 +50,13 @@ class ReportController extends \App\Foundation\Controller
         $draftingStatuses = \App\Models\ScamStatus::where('type', 'drafting')->orderBy('title')->get();
         
         $user = auth()->user();
-        $query = \App\Models\User::query();
+        $query = \App\Models\User::whereCaseStaff();
 
         // 1. Define administrative roles that can see everyone
-        $adminRoles = ['Admin', 'Super Admin', 'Manager', 'Product Head', 'MIS', 'Auditor', 'Tech Team'];
+        $adminRoles = ['Admin', 'Super Admin', 'Company Admin', 'Manager', 'Product Head', 'MIS', 'Auditor', 'Tech Team'];
         
         // 2. Define restricted roles (Sales, Drafting, Service) who should only see their own reports
-        $restrictedRoles = ['Sales Executive', 'Drafting Executive', 'Service Executive', 'Team Leader - TL'];
+        $restrictedRoles = ['Sales Executive', 'Drafting Executive', 'Delivery Executive', 'Service Executive', 'Team Leader - TL'];
 
         // 3. Apply filtering based on user role
         if ($user && $user->hasAnyRole($restrictedRoles) && !$user->hasAnyRole($adminRoles)) {

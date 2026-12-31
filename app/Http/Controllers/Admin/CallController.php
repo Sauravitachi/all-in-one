@@ -8,6 +8,7 @@ use App\Services\CallService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
@@ -45,11 +46,11 @@ class CallController extends \App\Foundation\Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('company_id', $request->user()->company_id)],
             'type' => ['required', 'in:voice,video'],
         ]);
 
-        $call = $this->service->start($request->user(), User::findOrFail($data['user_id']), $data['type']);
+        $call = $this->service->start($request->user(), User::where('company_id', $request->user()->company_id)->findOrFail($data['user_id']), $data['type']);
 
         return response()->json(['room_url' => route('admin.calls.room', $call)]);
     }

@@ -15,7 +15,7 @@ class EscalationRequest extends \App\Foundation\FormRequest
     public function rules(): array
     {
         return [
-            'scam_id' => ['required', 'integer', 'gt:0', Rule::exists('scams', 'id')],
+            'scam_id' => ['required', 'integer', 'gt:0', Rule::exists('scams', 'id')->where(in_company())],
             'type' => ['required', 'string', Rule::in(EscalationType::array())],
             'message' => ['required', 'string', 'max:1000'],
             'file' => ['nullable', 'file', 'mimes:png,jpg,pdf,csv,xlsx,docx', 'max:10240'],

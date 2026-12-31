@@ -18,6 +18,8 @@ class ScamStatusReportController extends Controller
      */
     public function index(Request $request)
     {
+        abort_unless(\App\Services\Tenancy::allows($request->user(), \App\Services\Tenancy::CRM), 403);
+
         try {
             $dateRange = $request->get('date', now()->toDateString());
             $startDate = now()->startOfDay();
@@ -54,7 +56,7 @@ class ScamStatusReportController extends Controller
 
             // 1. Restriction check: Sales and Drafting Executives only see their own transitions
             $user = auth()->user();
-            if ($user && !$user->hasAnyRole(['Admin', 'Super Admin', 'Manager', 'Product Head', 'MIS', 'Auditor', 'Tech Team'])) {
+            if ($user && !$user->hasAnyRole(['Admin', 'Super Admin', 'Company Admin', 'Manager', 'Product Head', 'MIS', 'Auditor', 'Tech Team'])) {
                 $causerIdFilter = $user->id;
             }
 

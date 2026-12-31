@@ -16,8 +16,14 @@
     <div class="row">
 
         <div class="col-12">
-            <x-admin.select name='filter_role' label='Role' class="filter-select2" :options="$roles->pluck('name', 'id')->toArray()" placeholder="Select" :selected="request()->filter_role" />
+            <x-admin.select name='filter_role' label='Role' class="filter-select2" :options="$roles->mapWithKeys(fn ($r) => [$r->id => auth()->user()->isPlatformOwner() && $r->company ? $r->name . ' (' . $r->company->name . ')' : $r->name])->toArray()" placeholder="Select" :selected="request()->filter_role" />
         </div>
+
+        @if (auth()->user()->isPlatformOwner())
+            <div class="col-12">
+                <x-admin.select name='filter_company' label='Company' class="filter-select2" :options="\App\Models\Company::orderBy('name')->pluck('name', 'id')->toArray()" placeholder="Select" :selected="request()->filter_company" />
+            </div>
+        @endif
 
         <div class="col-12">
             <x-admin.select name='filter_status' label='Status' class="filter-select2" :options="[1 => 'Active', 0 => 'InActive']" placeholder="Select" :selected="request()->filter_status" />
@@ -70,6 +76,7 @@
 @push('script')
     <script>
         var dtTable = null;
+        const showCompany = @js(auth()->user()->isPlatformOwner());
         
         const pms = @js([
             'user_update' => auth()->user()->can(Permission::USER_UPDATE),
@@ -162,7 +169,8 @@
                         data: 'name',
                         name: 'name',
                         render: function(data, type, row, meta) {
-                            return data;
+                            if (!showCompany) return data;
+                            return data + $('<div class="text-secondary">').text(row.company ? row.company.name : 'No company').prop('outerHTML');
                         }
                     },
                     {

@@ -17,7 +17,7 @@ class ScamRegistrationAmountRequest extends \App\Foundation\FormRequest
         $scamRegistrationAmount = $this->route('scam_registration_amount');
 
         return [
-            'title' => ['required', 'string', 'max:200', Rule::unique('scam_registration_amounts')->ignore($scamRegistrationAmount)],
+            'title' => ['required', 'string', 'max:200', Rule::unique('scam_registration_amounts')->where(in_company())->ignore($scamRegistrationAmount)],
             'amount' => ['required', 'numeric', 'min:0', 'max:9999999999'],
             'points' => ['nullable', 'numeric', 'gt:0', 'max:9999999999'],
             'description' => ['nullable', 'string', 'max:1000'],

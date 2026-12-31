@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Foundation\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ScamLead extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     /**

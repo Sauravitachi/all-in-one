@@ -20,5 +20,5 @@ Route::get('/storage/uploads/status-files/{filename}', function ($filename) {
     ]);
 });
 
-Route::post('webhook/social-media', [SocialMediaWebhookController::class, 'handle']);
+Route::post('webhook/social-media', [SocialMediaWebhookController::class, 'handle'])->middleware(\App\Http\Middleware\UseWebsiteCompany::class);
 

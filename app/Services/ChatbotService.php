@@ -10,7 +10,7 @@ class ChatbotService
 {
     public function generateResponse(string $userMessage, string $language = 'en', ?string $category = null): array
     {
-        $settings = Setting::where('tag', 'chatbot')->get(['key', 'value'])->keyBy('key');
+        $settings = \App\Services\SettingService::getInstance()->available()->where('tag', 'chatbot')->get(['key', 'value'])->keyBy('key');
 
         $enabled = $settings->get('chatbot_enabled')?->value !== '0';
         $defaultActionLink = $settings->get('chatbot_default_action_link')?->value ?: '/lawyer';

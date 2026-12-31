@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Foundation\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 class UploadedFile extends Model
 {
+    use BelongsToCompany;
     use SoftDeletes;
 
     public const  PREVIEWABLE_MIMES = ['image/png', 'image/jpeg', 'image/jpg'];
@@ -41,6 +43,6 @@ class UploadedFile extends Model
      */
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withoutGlobalScope('company');
     }
 }

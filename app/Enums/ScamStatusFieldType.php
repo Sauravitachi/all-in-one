@@ -89,7 +89,7 @@ enum ScamStatusFieldType: string
                 'string',
                 'max:250',
                 'email',
-                Rule::unique('customers', 'email')->ignore($scam?->customer->email, 'email'),
+                Rule::unique('customers', 'email')->where(in_company())->ignore($scam?->customer->email, 'email'),
             ],
             self::SCAM_AMOUNT => [
                 $statusUpdateField?->is_required ? 'required' : 'nullable',
@@ -106,7 +106,7 @@ enum ScamStatusFieldType: string
             self::SCAM_TYPE => [
                 $statusUpdateField?->is_required ? 'required' : 'nullable',
                 'integer',
-                Rule::exists('scam_types', 'id'),
+                Rule::exists('scam_types', 'id')->where(in_company()),
             ],
             self::FILE_UPLOAD => [
                 $statusUpdateField?->is_required ? 'required' : 'nullable',

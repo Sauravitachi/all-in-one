@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Constants\Permission as PermissionConstant;
 use App\Http\Requests\Admin\RoleRequest;
+use App\Models\Company;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Services\ActivityLogService;
@@ -43,7 +44,7 @@ class RoleController extends \App\Foundation\Controller implements HasMiddleware
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            return $this->service->dataTable()->toJson();
+            return $this->service->dataTable($request->user())->toJson();
         }
 
         $this->activityLogService->visited('roles list');
@@ -54,14 +55,15 @@ class RoleController extends \App\Foundation\Controller implements HasMiddleware
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         $this->activityLogService->visited('create role');
 
-        $permissions = Permission::all(['id', 'name', 'label']);
-        $roles = Role::all(['id', 'name']);
+        $permissions = Permission::grantableBy($request->user());
+        $roles = $this->service->choosableRoles($request->user());
+        $companies = $request->user()->isPlatformOwner() ? Company::orderBy('name')->pluck('name', 'id') : null;
 
-        return view('admin.roles.create', compact('permissions', 'roles'));
+        return view('admin.roles.create', compact('permissions', 'roles', 'companies'));
     }
 
     /**
@@ -91,12 +93,14 @@ class RoleController extends \App\Foundation\Controller implements HasMiddleware
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Role $role)
+    public function edit(Request $request, Role $role)
     {
+        $this->ensureCanEdit($request, $role);
+
         $this->activityLogService->visited('edit role', $role);
 
-        $permissions = Permission::all(['id', 'name', 'label']);
-        $roles = Role::all(['id', 'name']);
+        $permissions = Permission::grantableBy($request->user());
+        $roles = $this->service->choosableRoles($request->user(), $role);
         $rolePermissions = $role->permissions()->get(['id'])->keyBy('id');
 
         return view('admin.roles.edit', compact('permissions', 'role', 'roles', 'rolePermissions'));
@@ -107,6 +111,8 @@ class RoleController extends \App\Foundation\Controller implements HasMiddleware
      */
     public function update(RoleRequest $request, Role $role): JsonResponse
     {
+        $this->ensureCanEdit($request, $role);
+
         $update = $this->service->update($role, $request);
         if (! $update) {
             return $this->responseService->json(success: true, toast: ['type' => 'warning', 'message' => 'No Changes Made!']);
@@ -122,12 +128,20 @@ class RoleController extends \App\Foundation\Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Role $role): JsonResponse
+    public function destroy(Request $request, Role $role): JsonResponse
     {
+        $this->ensureCanEdit($request, $role);
+        abort_unless($role->company_id, 422, 'This role is shared by all companies and cannot be deleted.');
+
         $this->service->delete($role);
 
         $this->activityLogService->deleted('role', $role);
 
         return $this->responseService->json(success: true, toast: ['type' => 'success', 'message' => 'Role Deleted!']);
+    }
+
+    private function ensureCanEdit(Request $request, Role $role): void
+    {
+        abort_unless($role->isEditableBy($request->user()), 403, 'This role is shared by all companies. Create your own role instead.');
     }
 }

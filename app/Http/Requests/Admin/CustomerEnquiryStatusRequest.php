@@ -22,7 +22,7 @@ class CustomerEnquiryStatusRequest extends \App\Foundation\FormRequest
                 'required',
                 'alpha_dash',
                 'max:250',
-                Rule::unique('customer_enquiry_statuses', 'slug')->ignore($scamStatus),
+                Rule::unique('customer_enquiry_statuses', 'slug')->where(in_company())->ignore($scamStatus),
             ],
             'title' => ['required', 'string', 'max:250'],
             'type' => ['required', 'string', Rule::in(CustomerEnquiryStatusType::array())],

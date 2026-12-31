@@ -10,7 +10,9 @@ uses(RefreshDatabase::class);
 
 function staffUser(string $username, bool $status = true): User
 {
-    return User::factory()->create(['username' => $username, 'phone_number' => fake()->unique()->numerify('98########'), 'status' => $status]);
+    $company = App\Models\Company::firstOrCreate(['name' => 'Cases'], ['timezone' => 'Asia/Kolkata', 'modules' => ['legacy']]);
+
+    return User::factory()->create(['company_id' => $company->id, 'username' => $username, 'phone_number' => fake()->unique()->numerify('98########'), 'status' => $status]);
 }
 
 test('the morning job switches on only users the evening job switched off', function () {
@@ -35,7 +37,7 @@ test('a user switched off by an admin overnight stays off in the morning', funct
     foreach (App\Constants\Permission::cases() as $permission) {
         Permission::findOrCreate($permission->value);
     }
-    $admin->assignRole(Role::findOrCreate(RoleName::SUPER_ADMIN->value)->givePermissionTo('admin_panel'));
+    $admin->assignRole(Role::findOrCreate(RoleName::SUPER_ADMIN->value)->givePermissionTo('admin_panel', 'user:update'));
     $user = staffUser('left');
 
     $this->artisan('users:update-status inactive')->assertSuccessful();
@@ -45,4 +47,13 @@ test('a user switched off by an admin overnight stays off in the morning', funct
     $this->artisan('users:update-status active')->assertSuccessful();
 
     expect($user->fresh()->status)->toBeFalse();
+});
+
+test('the evening job leaves other companies alone', function () {
+    $company = App\Models\Company::create(['name' => 'Freightline', 'timezone' => 'Asia/Kolkata', 'modules' => ['hrms']]);
+    $user = User::factory()->create(['company_id' => $company->id, 'username' => 'night', 'phone_number' => '9800000001', 'status' => true]);
+
+    $this->artisan('users:update-status inactive')->assertSuccessful();
+
+    expect($user->fresh()->status)->toBeTrue();
 });

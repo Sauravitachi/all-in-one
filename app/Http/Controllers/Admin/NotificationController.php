@@ -65,9 +65,9 @@ class NotificationController extends \App\Foundation\Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
-        $notification = DatabaseNotification::find($id);
+        $notification = $request->user()->notifications()->find($id);
 
         return $this->responseService->json(success: true, data: $notification);
     }

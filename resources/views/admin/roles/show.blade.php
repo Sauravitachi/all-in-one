@@ -9,7 +9,7 @@
     'pageTitle' => Breadcrumbs::current()->title,
     'breadcrumbs' => Breadcrumbs::render('admin.roles.show'),
     'buttons' => [
-        auth()->user()->can(Permission::ROLE_UPDATE->value)
+        auth()->user()->can(Permission::ROLE_UPDATE->value) && $role->isEditableBy(auth()->user())
             ? ['label' => 'Edit Role', 'icon' => 'ti ti-edit', 'url' => route('admin.roles.edit', $role)]
             : null,
     ],
@@ -34,7 +34,7 @@
                                 <div class="col-lg-3 col-md-4 col-6 mt-3">
                                     <i class="ti ti-user-check text-primary h3 me-1"></i>
                                     <span class="h4">
-                                        {{ $permission->label }}
+                                        {{ $permission->label ?: Str::headline(str_replace(':', ' ', $permission->name)) }}
                                     </span>
                                 </div>
                             @endforeach

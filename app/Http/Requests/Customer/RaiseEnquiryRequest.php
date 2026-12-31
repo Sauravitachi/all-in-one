@@ -14,7 +14,7 @@ class RaiseEnquiryRequest extends \App\Foundation\FormRequest
     public function rules(): array
     {
         return [
-            'scam_id' => ['required', 'integer', Rule::exists('scams', 'id')],
+            'scam_id' => ['required', 'integer', Rule::exists('scams', 'id')->where(in_company())],
             'query' => ['required', 'string', 'max:1000'],
         ];
     }

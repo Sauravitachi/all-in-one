@@ -23,10 +23,11 @@ class StoreTransition
                 ->where('type', $type)
                 ->delete();
 
-            $nextStatusIds = $data[$currentStatusId] ?? [];
+            $nextStatusIds = array_intersect($data[$currentStatusId] ?? [], $allStatusIds);
 
             $insertData = collect($nextStatusIds)->map(function ($nextStatusId) use ($currentStatusId, $type) {
                 return [
+                    'company_id' => \App\Services\Hr\CurrentCompany::id(),
                     'current_status_id' => $currentStatusId,
                     'next_status_id' => $nextStatusId,
                     'type' => $type,

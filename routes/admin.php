@@ -5,6 +5,7 @@ use App\Constants\Permission;
 use App\Enums\ScamStatusType;
 use App\Http\Controllers\Admin\AccountSettingsController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\CompanySettingsController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerEnquiryController;
 use App\Http\Controllers\Admin\CustomerEnquiryStatusController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Admin\UserActivityController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WhatsappMessageLogController;
 use App\Http\Middleware\AdminAccessMiddleware;
+use App\Http\Middleware\EnsureCompanyAccess;
 use App\Http\Middleware\EnsureHrCompany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +57,7 @@ $routes = function () {
     Route::middleware([
         'auth',
         AdminAccessMiddleware::class,
+        EnsureCompanyAccess::class,
         PermissionMiddleware::using(Permission::ADMIN_PANEL->value),
     ])->group(function () {
         Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -68,6 +71,8 @@ $routes = function () {
             Route::post('{call}/decline', 'decline')->name('decline');
         });
         Route::resource('meetings', MeetingController::class)->only('index', 'store', 'destroy');
+        Route::get('company', [CompanySettingsController::class, 'edit'])->name('company.edit');
+        Route::put('company', [CompanySettingsController::class, 'update'])->name('company.update');
         Route::resource('permissions', PermissionController::class)->except('create', 'store', 'destroy');
         Route::resource('roles', RoleController::class);
         Route::prefix('users')->as('users.')->controller(UserController::class)->group(function () {

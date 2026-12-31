@@ -39,8 +39,8 @@ class UpdateUserStatusByTime extends Command
 
         $superAdminRole = Role::SUPER_ADMIN->value;
 
-        // Find users who are NOT Super Admins
-        $usersToUpdateQuery = User::whereDoesntHave('roles', function ($q) use ($superAdminRole) {
+        // Find users who are NOT Super Admins. These hours are only for the company with the original system.
+        $usersToUpdateQuery = User::whereHas('company', fn ($q) => $q->withCases())->whereDoesntHave('roles', function ($q) use ($superAdminRole) {
             $q->where('name', $superAdminRole);
         });
 

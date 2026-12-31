@@ -23,13 +23,14 @@ beforeEach(function () {
     foreach (App\Constants\Permission::cases() as $permission) {
         Permission::findOrCreate($permission->value);
     }
-    Role::create(['name' => 'Super Admin'])->givePermissionTo(Permission::all());
+    Role::findOrCreate('Super Admin')->givePermissionTo(Permission::all());
     Role::create(['name' => 'Staff'])->givePermissionTo('admin_panel');
     Role::create(['name' => 'HR'])->givePermissionTo('admin_panel', 'hr_employee:manage', 'hr_attendance:manage', 'hr_leave:manage', 'hr_setup:manage');
 
     $this->owner = login('Owner', 'Super Admin');
-    $this->acme = Company::create(['name' => 'Acme', 'timezone' => 'Asia/Kolkata']);
-    $this->other = Company::create(['name' => 'Other', 'timezone' => 'Asia/Kolkata']);
+    $this->acme = Company::create(['name' => 'Acme', 'timezone' => 'Asia/Kolkata', 'modules' => ['hrms']]);
+    $this->other = Company::create(['name' => 'Other', 'timezone' => 'Asia/Kolkata', 'modules' => ['hrms']]);
+    $this->owner->forceFill(['company_id' => $this->acme->id])->save();
 
     inCompany($this, $this->acme, function () {
         $this->day = Shift::create(['name' => 'Day', 'starts_at' => '09:30', 'ends_at' => '18:30', 'grace_minutes' => 10, 'weekly_off' => [0]]);
@@ -42,9 +43,9 @@ beforeEach(function () {
     inCompany($this, $this->other, fn () => $this->outsider = staff('Outsider', 'HR'));
 });
 
-function login(string $name, string $role): User
+function login(string $name, string $role, ?Company $company = null): User
 {
-    $user = User::factory()->create(['name' => $name, 'username' => strtolower($name), 'phone_number' => fake()->unique()->numerify('98########'), 'status' => true]);
+    $user = User::factory()->create(['company_id' => $company?->id, 'name' => $name, 'username' => strtolower($name), 'phone_number' => fake()->unique()->numerify('98########'), 'status' => true]);
 
     return $user->assignRole($role);
 }
@@ -59,7 +60,7 @@ function inCompany($test, Company $company, Closure $callback): void
 function staff(string $name, string $role, ?Shift $shift = null, ?Employee $manager = null): Employee
 {
     $employee = new Employee(['code' => $name, 'name' => $name, 'shift_id' => $shift?->id, 'manager_id' => $manager?->id, 'joined_on' => '2026-12-01']);
-    $employee->user_id = login($name, $role)->id;
+    $employee->user_id = login($name, $role, CurrentCompany::get())->id;
     $employee->save();
 
     return $employee;
@@ -68,7 +69,7 @@ function staff(string $name, string $role, ?Shift $shift = null, ?Employee $mana
 /** Act as an employee's login, or as a user. */
 function by($test, Employee|User $who)
 {
-    return $test->actingAs($who instanceof User ? $who : User::find($who->user_id));
+    return $test->actingAs($who instanceof User ? $who : User::withoutGlobalScopes()->find($who->user_id));
 }
 
 function askLeave($test, Employee $who, string $from, string $to, array $extra = [])
@@ -99,12 +100,14 @@ test('every HRMS page opens for the owner and HR, and staff only see their own p
 
 test('the owner is asked to add a company when there is none, and can then add one', function () {
     DB::table('hr_employees')->update(['manager_id' => null]);
+    DB::table('users')->update(['company_id' => null]);
+    $this->owner->refresh();
     foreach (['hr_employees', 'hr_shifts', 'hr_leave_types', 'companies'] as $table) {
         DB::table($table)->delete();
     }
 
     by($this, $this->owner)->get(route('admin.hr.employees.index'))->assertRedirect(route('admin.hr.companies.index'));
-    $this->post(route('admin.hr.companies.store'), ['name' => 'New Co', 'timezone' => 'Asia/Kolkata'])->assertRedirect(route('admin.hr.setup.index'));
+    $this->post(route('admin.hr.companies.store'), ['name' => 'New Co', 'timezone' => 'Asia/Kolkata', 'modules' => ['hrms']])->assertRedirect(route('admin.users.create', ['company_id' => Company::value('id')]));
     $this->get(route('admin.hr.setup.index'))->assertOk()->assertSee('New Co');
 });
 
@@ -132,7 +135,7 @@ test('without a company nothing is readable and nothing can be created', functio
 
     expect(Employee::count())->toBe(0)->and(Shift::count())->toBe(0);
     expect(fn () => Department::create(['name' => 'X']))->toThrow(LogicException::class);
-    $this->get(route('admin.hr.employees.index'))->assertForbidden();
+    $this->get(route('admin.hr.employees.index'))->assertRedirect(route('admin.auth.login'));
 });
 
 test('the owner can switch company', function () {
@@ -269,7 +272,7 @@ test('leaving the company switches off the login and keeps the records', functio
 });
 
 test('HR staff cannot link logins or switch off a company manager', function () {
-    $spare = login('Spare', 'Staff');
+    $spare = login('Spare', 'Staff', $this->acme);
     by($this, $this->hr)->post(route('admin.hr.employees.store'), ['name' => 'Spare', 'joined_on' => '2026-12-01', 'user_id' => $spare->id])->assertSessionHasNoErrors();
     expect(DB::table('hr_employees')->where('name', 'Spare')->value('user_id'))->toBeNull();
     $this->post(route('admin.hr.employees.import'), ['users' => [$spare->id], 'joined_on' => '2026-12-01'])->assertForbidden();
@@ -299,4 +302,93 @@ test('setup lists can be added, changed and deleted unless in use', function () 
     $this->delete(route('admin.hr.setup.destroy', ['shifts', $this->day->id]))->assertSessionHasErrors('hr');
     $this->delete(route('admin.hr.setup.destroy', ['shifts', $this->night->id]))->assertSessionHasNoErrors();
     $this->post('/admin/hr/setup/users', ['name' => 'x'])->assertNotFound();
+});
+
+/** An HR Executive with two people of their own: one by assignment, one who reports to them. */
+function hrExecutive($test): void
+{
+    inCompany($test, $test->acme, function () {
+        $this->exec = staff('Esha', 'HR Executive', $this->day);
+        $this->mine = staff('Mina', 'Staff', $this->day);
+        $this->mine->hr_id = $this->exec->id;
+        $this->mine->save();
+        $this->report = staff('Rohit', 'Staff', $this->day, $this->exec);
+    });
+}
+
+test('the HR roles are created with the right permissions', function () {
+    $names = fn (string $role) => Role::findByName($role)->permissions->pluck('name')->filter(fn ($name) => str_starts_with($name, 'hr_') || $name === 'company:manage')->sort()->values()->all();
+
+    expect($names('HR Manager'))->toBe(['hr_attendance:manage', 'hr_employee:manage', 'hr_leave:manage', 'hr_setup:manage'])
+        ->and($names('HR Executive'))->toBe(['hr_attendance:manage_self', 'hr_employee:manage_self', 'hr_leave:manage_self']);
+
+    $manager = null;
+    inCompany($this, $this->acme, function () use (&$manager) {
+        $manager = staff('Manav', 'HR Manager');
+    });
+    by($this, $manager)->get(route('admin.hr.employees.index'))->assertOk()->assertSee('Asha')->assertSee('Boss');
+    $this->get(route('admin.hr.setup.index'))->assertOk();
+    $this->get(route('admin.hr.companies.index'))->assertForbidden();
+});
+
+test('an HR Executive sees only their own employees', function () {
+    hrExecutive($this);
+    by($this, $this->exec);
+
+    $listed = $this->get(route('admin.hr.employees.index'))->assertOk()->assertSee('My employees')->viewData('employees')->pluck('name')->all();
+    expect($listed)->toBe(['Mina', 'Rohit']);
+    $attendance = $this->get(route('admin.hr.attendance.index'))->assertOk();
+    expect($attendance->viewData('rows')->pluck('employee.name')->all())->toBe(['Mina', 'Rohit'])
+        ->and($attendance->viewData('people')->values()->all())->toBe(['Mina', 'Rohit']);
+    $this->get(route('admin.hr.setup.index'))->assertForbidden();
+
+    // Nor can they reach anyone else, or themselves, by address
+    foreach ([$this->asha, $this->exec] as $other) {
+        $this->get(route('admin.hr.employees.edit', $other))->assertNotFound();
+        $this->put(route('admin.hr.employees.update', $other), ['name' => 'X', 'joined_on' => '2026-12-01'])->assertNotFound();
+        $this->post(route('admin.hr.employees.leave', $other), ['left_on' => '2026-12-09'])->assertNotFound();
+        $this->post(route('admin.hr.employees.rejoin', $other))->assertNotFound();
+        $this->post(route('admin.hr.attendance.store'), ['employee_id' => $other->id, 'date' => '2026-12-08', 'status' => 'present'])->assertNotFound();
+    }
+    $this->post(route('admin.hr.attendance.store'), ['employee_id' => $this->mine->id, 'date' => '2026-12-08', 'status' => 'present'])->assertSessionHasNoErrors();
+});
+
+test('an HR Executive is in charge of people they add, and cannot hand people over', function () {
+    hrExecutive($this);
+    by($this, $this->exec)->post(route('admin.hr.employees.store'), ['name' => 'Newbie', 'joined_on' => '2026-12-01', 'hr_id' => $this->hr->id])->assertSessionHasNoErrors();
+    expect(DB::table('hr_employees')->where('name', 'Newbie')->value('hr_id'))->toBe($this->exec->id);
+
+    $this->put(route('admin.hr.employees.update', $this->mine), ['name' => 'Mina P', 'joined_on' => '2026-12-01', 'hr_id' => $this->hr->id])->assertSessionHasNoErrors();
+    expect(DB::table('hr_employees')->where('name', 'Mina P')->value('hr_id'))->toBe($this->exec->id);
+
+    // Full HR can, but only to someone with an HR role
+    by($this, $this->hr)->put(route('admin.hr.employees.update', $this->mine), ['name' => 'Mina', 'joined_on' => '2026-12-01', 'hr_id' => $this->boss->id])->assertSessionHasErrors('hr_id');
+    $this->put(route('admin.hr.employees.update', $this->mine), ['name' => 'Mina', 'joined_on' => '2026-12-01', 'hr_id' => $this->hr->id])->assertSessionHasNoErrors();
+    by($this, $this->exec)->get(route('admin.hr.employees.edit', $this->mine))->assertNotFound();
+});
+
+test('an HR Executive handles leave only for their own employees', function () {
+    hrExecutive($this);
+    askLeave($this, $this->mine, '2026-12-10', '2026-12-10');
+    askLeave($this, $this->asha, '2026-12-10', '2026-12-10');
+    askLeave($this, $this->exec, '2026-12-10', '2026-12-10');
+    [$mine, $asha, $own] = DB::table('hr_leaves')->orderBy('id')->pluck('id')->all();
+    expect(User::find($this->exec->user_id)->notifications()->count())->toBe(1);
+
+    $pending = by($this, $this->exec)->get(route('admin.hr.leaves.index'))->assertOk()->viewData('pending');
+    expect($pending->pluck('id')->all())->toBe([$mine]);
+    foreach ([$asha, $own] as $id) {
+        $this->post(route('admin.hr.leaves.decide', $id), ['decision' => 'approve'])->assertNotFound();
+        $this->post(route('admin.hr.leaves.cancel', $id))->assertNotFound();
+    }
+    $this->post(route('admin.hr.leaves.decide', $mine), ['decision' => 'approve'])->assertSessionHasNoErrors();
+    expect(DB::table('hr_leaves')->where('id', $mine)->value('status'))->toBe('approved');
+});
+
+test('the self permission gives nothing to a login without an employee record', function () {
+    $this->actingAs(login('Loose', 'HR Executive', $this->acme));
+
+    expect($this->get(route('admin.hr.employees.index'))->assertOk()->viewData('employees')->count())->toBe(0);
+    $this->get(route('admin.hr.employees.edit', $this->asha))->assertNotFound();
+    $this->post(route('admin.hr.employees.store'), ['name' => 'X', 'joined_on' => '2026-12-01'])->assertForbidden();
 });

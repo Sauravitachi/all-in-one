@@ -84,7 +84,7 @@ class ScamService extends Service
         $table->addColumn('previous_sales_assignee_ids', function (Scam $scam) use ($request) {
             $user = $request->user();
 
-            if ($user->hasAnyRole(['Super Admin', 'Admin'])) {
+            if ($user->hasAnyRole(['Super Admin', 'Admin', 'Company Admin'])) {
                 return [];
             }
 
@@ -295,7 +295,7 @@ class ScamService extends Service
 
             $canAssign = $user->can($permission->value);
 
-            if ($canAssign && $type === 'sales' && $assigneeId && ! $user->hasAnyRole(['Super Admin', 'Admin'])) {
+            if ($canAssign && $type === 'sales' && $assigneeId && ! $user->hasAnyRole(['Super Admin', 'Admin', 'Company Admin'])) {
                 $isPreviousAssignee = $scam->assigneeRecords()
                     ->where('assignee_type', \App\Enums\ScamAssigneeType::SALES)
                     ->where('assignee_id', $assigneeId)
@@ -402,7 +402,7 @@ class ScamService extends Service
         };
 
         // Check if the user has at least one of the required permissions.
-        return User::whereId($assigneeId)
+        return User::whereCaseStaff()->whereKey($assigneeId)
             ->where('status', true)
             ->whereHas('roles.permissions', function ($query) use ($requiredPermissions) {
                 $query->whereIn('name', $requiredPermissions);

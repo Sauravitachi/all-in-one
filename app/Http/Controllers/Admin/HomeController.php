@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Services\ActivityLogService;
 use App\Services\DashboardService;
 use App\Services\ResponseService;
+use App\Services\Tenancy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,6 +23,12 @@ class HomeController extends \App\Foundation\Controller
 
     public function index(Request $request): JsonResponse|View
     {
+        // The dashboard below is about leads, so it needs the CRM
+        if (! Tenancy::allows($request->user(), Tenancy::CRM)) {
+            abort_if($request->ajax(), 403);
+
+            return view('admin.home.company', ['company' => $request->user()->company]);
+        }
 
         if ($request->ajax()) {
 

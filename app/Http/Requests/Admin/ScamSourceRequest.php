@@ -20,12 +20,12 @@ class ScamSourceRequest extends \App\Foundation\FormRequest
             'slug' => [
                 'required',
                 'alpha_dash',
-                Rule::unique('scam_sources', 'slug')->ignore($scamSourseId),
+                Rule::unique('scam_sources', 'slug')->where(in_company())->ignore($scamSourseId),
             ],
             'title' => [
                 'required',
                 'string',
-                Rule::unique('scam_sources', 'title')->ignore($scamSourseId),
+                Rule::unique('scam_sources', 'title')->where(in_company())->ignore($scamSourseId),
             ],
             'indicator_color' => ['required', 'hex_color'],
         ];

@@ -22,7 +22,7 @@ class LawyerRequest extends \App\Foundation\FormRequest
                 'nullable',
                 'email',
                 'max:250',
-                Rule::unique('lawyers', 'email')->ignore($lawyerId),
+                Rule::unique('lawyers', 'email')->where(in_company())->ignore($lawyerId),
             ],
             'phone' => ['nullable', 'string', 'max:20'],
             'image' => ['nullable', 'image', 'max:20480', 'mimes:jpeg,png,jpg,gif,webp'],
@@ -33,7 +33,7 @@ class LawyerRequest extends \App\Foundation\FormRequest
 
         // Omit wildcard rules for GET requests to prevent Proengsoft JsValidation from failing on multi-select array inputs on client-side
         if ($request->isMethod('POST') || $request->isMethod('PUT') || $request->isMethod('PATCH')) {
-            $rules['specializations.*'] = ['integer', Rule::exists('problem_types', 'id')];
+            $rules['specializations.*'] = ['integer', Rule::exists('problem_types', 'id')->where(in_company())];
         }
 
         return $rules;

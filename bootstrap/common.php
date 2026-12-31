@@ -255,6 +255,11 @@ function trim_or_null(?string $str): ?string
  * @param  \Spatie\Permission\Models\Role  $role  The role instance to check permissions for.
  * @return string The user type ('sales', 'drafting', or 'admin').
  */
+function in_company(): Closure
+{
+    return fn ($query) => $query->where('company_id', \App\Services\Hr\CurrentCompany::id() ?? 0);
+}
+
 function userType(\Spatie\Permission\Models\Role $role): string
 {
     $type = 'admin';

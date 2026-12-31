@@ -5,6 +5,9 @@ namespace App\Services;
 use App\Constants\Setting as SettingConstant;
 use App\Http\Requests\Admin\BusinessSettingsRequest;
 use App\Models\Setting;
+use App\Services\Hr\CurrentCompany;
+use Illuminate\Database\Eloquent\Builder;
+use LogicException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -13,13 +16,18 @@ class SettingService extends Service
     public function set(string|SettingConstant $key, $value, string $tag): void
     {
         $key = is_string($key) ? $key : $key->value;
-        Setting::updateOrCreate(['key' => $key, 'tag' => $tag], ['value' => $value]);
+        // Login settings are for the whole system. The rest belongs to one company.
+        $companyId = in_array($tag, ['login', 'bypass_disabled_login'], true) ? null : (CurrentCompany::id() ?? throw new LogicException('No company is selected.'));
+        $setting = Setting::where(['key' => $key, 'tag' => $tag, 'company_id' => $companyId])->first() ?? new Setting(['key' => $key, 'tag' => $tag]);
+        $setting->company_id = $companyId;
+        $setting->value = $value;
+        $setting->save();
     }
 
     public function get(string|SettingConstant $key, $default = null)
     {
         $key = is_string($key) ? $key : $key->value;
-        $settings = Setting::where('key', $key)->first(['value']);
+        $settings = $this->available()->where('key', $key)->first(['value']);
 
         return $settings ? $settings->value : $default;
     }
@@ -28,7 +36,15 @@ class SettingService extends Service
     {
         $keys = array_map(fn ($key) => is_string($key) ? $key : $key->value, $keys);
 
-        return Setting::whereIn('key', $keys)->get(['id', 'key', 'value'])->keyBy('key');
+        return $this->available()->whereIn('key', $keys)->get(['id', 'key', 'value'])->unique('key')->keyBy('key');
+    }
+
+    /**
+     * System settings and the current company's own, its own first.
+     */
+    public function available(): Builder
+    {
+        return Setting::where(fn (Builder $q) => $q->whereNull('company_id')->orWhere('company_id', CurrentCompany::id() ?? 0))->orderByRaw('company_id is null');
     }
 
     public function updateLoginSetting(Request $request): bool
@@ -56,7 +72,7 @@ class SettingService extends Service
 
     public function updateBusinessSetting(BusinessSettingsRequest $request): void
     {
-        $keys = Setting::where('tag', 'business')->pluck('key')->toArray();
+        $keys = $this->available()->where('tag', 'business')->pluck('key')->toArray();
         $keys = array_unique(array_merge($keys, array_keys($request->validated())));
 
         foreach ($keys as $key) {

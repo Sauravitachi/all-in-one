@@ -157,7 +157,7 @@ class ChatWindow extends Component
     {
         $id = (int) $this->selectedUserId;
 
-        return $id && $id !== Auth::id() ? User::find($id) : null;
+        return $id ? User::colleaguesOf(Auth::user())->find($id) : null;
     }
 
     protected function canSend(): bool
@@ -263,7 +263,7 @@ class ChatWindow extends Component
             ->selectRaw('messages.conversation_id, count(*) as total')
             ->pluck('total', 'conversation_id');
 
-        return User::whereKeyNot(Auth::id())
+        return User::colleaguesOf(Auth::user())
             ->where(fn ($q) => $q->where('status', true)->orWhereIn('id', $conversations->keys()->filter()))
             ->when(trim($this->search), fn ($q, $search) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->orderBy('name')

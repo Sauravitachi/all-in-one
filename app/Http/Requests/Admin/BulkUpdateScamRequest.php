@@ -17,8 +17,8 @@ class BulkUpdateScamRequest extends \App\Foundation\FormRequest
             'scams' => ['required', 'array', 'min:1', 'max:1000'],
             'scams.*' => ['integer', 'gte:0'],
             'scam_amount' => ['nullable', 'numeric', 'min:1', 'max:999999999999'],
-            'scam_type_id' => ['nullable', 'integer', Rule::exists('scam_types', 'id')],
-            'scam_source_id' => ['nullable', 'integer', Rule::exists('scam_sources', 'id')],
+            'scam_type_id' => ['nullable', 'integer', Rule::exists('scam_types', 'id')->where(in_company())],
+            'scam_source_id' => ['nullable', 'integer', Rule::exists('scam_sources', 'id')->where(in_company())],
         ];
     }
 }

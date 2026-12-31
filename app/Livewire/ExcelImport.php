@@ -243,7 +243,7 @@ class ExcelImport extends Component
 
     Scam::create([
         'customer_id' => $customer->id,
-        'scam_type_id' => 8,
+        'scam_type_id' => \App\Models\ScamType::default(['id'])?->id,
         'scam_source_id' => $source?->id,
         'scam_amount' => $row['your_loss_amount'] ?? null,
         'customer_description' => null,
@@ -348,7 +348,7 @@ class ExcelImport extends Component
 
     Scam::create([
         'customer_id' => $customer->id,
-        'scam_type_id' => 8,
+        'scam_type_id' => \App\Models\ScamType::default(['id'])?->id,
         'scam_source_id' => $source,
         'scam_amount' => $row['your_loss_amount'] ?? null,
         'customer_description' => null,

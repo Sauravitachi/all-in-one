@@ -12,6 +12,18 @@
     @method($method)
     <div class="row">
 
+        @if (!$user && $companies)
+            {{-- Changing the company reloads the page, because each company has its own roles --}}
+            <div class="col-12">
+                <x-admin.select name="company_id" label="Company" id="user-company" :options="$companies->all()" :selected="$company?->id"
+                    onchange="window.location = '{{ route('admin.users.create') }}?company_id=' + this.value" required />
+            </div>
+        @elseif ($user && auth()->user()->isPlatformOwner())
+            <div class="col-12">
+                <x-admin.input name="company_name" label="Company" :value="$user->company?->name ?? 'None'" disabled />
+            </div>
+        @endif
+
         <div class="col-lg-6">
             <x-admin.input name='name' label="Name" placeholder="Enter name" :value="$user?->name" required />
         </div>
@@ -52,8 +64,8 @@
                 <option value="" selected disabled>Select Role</option>
                 @php($userRole = $user?->roles->first() ?? null)
                 @foreach ($roles as $role)
-                    <option value="{{ $role->name }}"
-                        @if ($user) @selected($userRole->id == $role->id) @endif>{{ $role->name }}
+                    <option value="{{ $role->id }}"
+                        @if ($user) @selected($userRole?->id == $role->id) @endif>{{ $role->name }}
                     </option>
                 @endforeach
             </x-admin.select>

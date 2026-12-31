@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Constants\Status;
 use App\Enums\ScamStatusReview;
 use App\Enums\ScamStatusType;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ScamStatusRecord extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *
@@ -102,7 +104,7 @@ class ScamStatusRecord extends Model
      */
     public function causer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'causer_id');
+        return $this->belongsTo(User::class, 'causer_id')->withoutGlobalScope('company');
     }
 
     /**
@@ -110,6 +112,6 @@ class ScamStatusRecord extends Model
      */
     public function reviewResolver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'review_resolver_id');
+        return $this->belongsTo(User::class, 'review_resolver_id')->withoutGlobalScope('company');
     }
 }

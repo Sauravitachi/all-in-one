@@ -20,14 +20,14 @@ class ScamRequest extends \App\Foundation\FormRequest
         ] : [
             'required',
             'integer',
-            Rule::exists('customers', 'id'),
+            Rule::exists('customers', 'id')->where(in_company()),
         ];
 
         return [
             'customer_id' => $customerIdRules,
-            'scam_type_id' => ['nullable', 'integer', Rule::exists('scam_types', 'id')],
+            'scam_type_id' => ['nullable', 'integer', Rule::exists('scam_types', 'id')->where(in_company())],
             'scam_amount' => ['nullable', 'numeric', 'max:999999999999'],
-            'scam_source_id' => ['nullable', 'integer', Rule::exists('scam_sources', 'id')],
+            'scam_source_id' => ['nullable', 'integer', Rule::exists('scam_sources', 'id')->where(in_company())],
             'customer_description' => ['nullable', 'string', 'max:1000'],
         ];
     }

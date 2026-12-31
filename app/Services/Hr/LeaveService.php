@@ -89,7 +89,7 @@ class LeaveService
     public function cancel(Leave $leave, User $by): Leave
     {
         $isOwn = $leave->employee->user_id === $by->id;
-        $isHr = $by->can(Permission::HR_LEAVE_MANAGE->value) && (! $isOwn || $by->can(Permission::COMPANY_MANAGE->value));
+        $isHr = EmployeeAccess::allows($by, EmployeeAccess::LEAVE, $leave->employee) && (! $isOwn || $by->can(Permission::COMPANY_ADMIN->value));
         abort_unless($isOwn || $isHr, 403);
 
         if (! $isHr && $leave->status === 'approved' && $leave->starts_on <= $this->attendance->today($leave->employee)) {
@@ -101,15 +101,15 @@ class LeaveService
 
     /**
      * Managers decide for their team, HR for the company. Nobody approves their own leave
-     * except a company manager, who may have no one above them.
+     * except a company admin, who may have no one above them.
      */
     public function canDecide(User $user, Leave $leave): bool
     {
         if ($leave->employee->user_id === $user->id) {
-            return $user->can(Permission::COMPANY_MANAGE->value);
+            return $user->can(Permission::COMPANY_ADMIN->value);
         }
 
-        return $user->can(Permission::HR_LEAVE_MANAGE->value)
+        return EmployeeAccess::allows($user, EmployeeAccess::LEAVE, $leave->employee)
             || ($leave->employee->manager?->user_id === $user->id && ! $leave->employee->manager->left_on);
     }
 
@@ -161,7 +161,7 @@ class LeaveService
     }
 
     /**
-     * The person's manager, or the company's HR if there is no manager with a login.
+     * The person's manager, else the HR person in charge of them, else the company's HR.
      */
     private function approvers(Leave $leave): Collection
     {
@@ -171,12 +171,19 @@ class LeaveService
             return collect([$manager->user]);
         }
 
+        $hr = $leave->employee->hr;
+
+        if ($hr?->user && EmployeeAccess::allows($hr->user, EmployeeAccess::LEAVE, $leave->employee) && ! $hr->left_on) {
+            return collect([$hr->user]);
+        }
+
         $staff = Employee::whereNull('left_on')->whereNotNull('user_id')->pluck('user_id');
 
-        return User::permission([Permission::HR_LEAVE_MANAGE->value, Permission::COMPANY_MANAGE->value])
+        return User::permission([Permission::HR_LEAVE_MANAGE->value, Permission::COMPANY_ADMIN->value])
+            ->where('company_id', $leave->company_id)
             ->whereKeyNot($leave->employee->user_id ?? 0)
             ->get()
-            ->filter(fn (User $user): bool => $staff->contains($user->id) || $user->can(Permission::COMPANY_MANAGE->value))
+            ->filter(fn (User $user): bool => $staff->contains($user->id) || $user->can(Permission::COMPANY_ADMIN->value))
             ->values();
     }
 }

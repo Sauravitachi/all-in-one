@@ -30,7 +30,7 @@
                         <x-admin.select name='drafting_status' label='Delivery Stage' class="select2" :options="$draftingOptions" placeholder="All Drafting" :selected="request()->input('drafting_status')"/>
                     </div>
                     <div class="col-md-3 col-12">
-                        @if (auth()->user()->hasAnyRole(['Admin', 'Super Admin', 'Manager', 'Product Head', 'MIS', 'Auditor', 'Tech Team']))
+                        @if (auth()->user()->hasAnyRole(['Admin', 'Super Admin', 'Company Admin', 'Manager', 'Product Head', 'MIS', 'Auditor', 'Tech Team']))
                             <x-admin.select name='causer_id' label='User/Agent' class="select2" :options="$users->pluck('name', 'id')->toArray()" placeholder="All Users" />
                         @else
                             <input type="hidden" name="causer_id" value="{{ auth()->id() }}">

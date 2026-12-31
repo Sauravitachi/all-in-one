@@ -28,7 +28,7 @@ class ScamStatusRequest extends \App\Foundation\FormRequest
                 'integer',
                 'gte:1',
                 'max:99999',
-                Rule::unique('scam_statuses', 'index')->where(function (Builder $query) use ($request, $scamStatus) {
+                Rule::unique('scam_statuses', 'index')->where(in_company())->where(function (Builder $query) use ($request, $scamStatus) {
                     $type = $scamStatus ? $scamStatus->type : $request->input('type');
                     $query->where('type', $type);
                 })->ignore($scamStatus),
@@ -37,11 +37,11 @@ class ScamStatusRequest extends \App\Foundation\FormRequest
                 'required',
                 'alpha_dash',
                 'max:250',
-                Rule::unique('scam_statuses', 'slug')->ignore($scamStatus),
+                Rule::unique('scam_statuses', 'slug')->where(in_company())->ignore($scamStatus),
             ],
             'title' => ['required', 'string', 'max:250'],
             'notify_after_days' => ['nullable', 'integer', 'min:1', 'max:9999999'],
-            'customer_enquiry_notify_role_id' => ['nullable', 'integer', Rule::exists('roles', 'id')],
+            'customer_enquiry_notify_role_id' => ['nullable', 'integer', Rule::in(\App\Models\Role::pluck('id'))],
             'cap_scams' => ['nullable', 'integer', 'gt:0', 'max:99999'],
             'cap_last_days' => ['nullable', 'integer', 'gt:0', 'max:99999'],
             'is_file_required' => ['nullable'],

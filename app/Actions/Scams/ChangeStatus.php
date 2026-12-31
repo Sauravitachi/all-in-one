@@ -169,7 +169,7 @@ class ChangeStatus
                         Permission::DRAFTING_MANAGEMENT,
                     ];
 
-                    $activeUsers = \App\Models\User::query()->where('status', 1)->get();
+                    $activeUsers = \App\Models\User::whereCaseStaff()->where('status', 1)->get();
                     $managers = $activeUsers->filter(fn($u) => $u->hasAnyPermission($managerPermissions));
 
                     // Notify Managers
@@ -208,7 +208,7 @@ class ChangeStatus
 
                 // 2. Send "Registered" notifications if applicable
                 if ($createdRegistration) {
-                    $activeUsers = \App\Models\User::query()->where('status', 1)->get();
+                    $activeUsers = \App\Models\User::whereCaseStaff()->where('status', 1)->get();
                     
                     foreach ($activeUsers as $user) {
                         $alreadyNotified = $user->notifications()

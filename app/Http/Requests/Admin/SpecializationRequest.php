@@ -21,13 +21,13 @@ class SpecializationRequest extends \App\Foundation\FormRequest
                 'required',
                 'alpha_dash',
                 'max:250',
-                Rule::unique('problem_types', 'slug')->ignore($problemTypeId),
+                Rule::unique('problem_types', 'slug')->where(in_company())->ignore($problemTypeId),
             ],
             'title' => [
                 'required',
                 'string',
                 'max:250',
-                Rule::unique('problem_types', 'title')->ignore($problemTypeId),
+                Rule::unique('problem_types', 'title')->where(in_company())->ignore($problemTypeId),
             ],
             'is_default' => ['nullable'],
         ];

@@ -41,6 +41,14 @@ class Employee extends Model
         return $this->belongsTo(self::class);
     }
 
+    /**
+     * The HR person in charge of this employee.
+     */
+    public function hr(): BelongsTo
+    {
+        return $this->belongsTo(self::class);
+    }
+
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);

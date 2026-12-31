@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Foundation\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ScamRegistration extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *
@@ -34,7 +36,7 @@ class ScamRegistration extends Model
      */
     public function causer(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withoutGlobalScope('company');
     }
 
     public function scamRegistrationAmount(): BelongsTo

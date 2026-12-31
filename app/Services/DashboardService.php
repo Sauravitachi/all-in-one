@@ -81,9 +81,9 @@ class DashboardService extends Service
     {
         $today = today();
 
-        $totalUsers = User::count('id');
-        $totalActiveUsers = User::where('status', true)->count('id');
-        $loggedInUsers = User::whereLoggedIn()->count('id');
+        $totalUsers = User::whereCaseStaff()->count('id');
+        $totalActiveUsers = User::whereCaseStaff()->where('status', true)->count('id');
+        $loggedInUsers = User::whereCaseStaff()->whereLoggedIn()->count('id');
         $salesUsers = User::whereHas('roles', fn ($q) => $q->where('id', config('settings.sales_role_id')))->where('status', true)->count('id');
         $draftingUsers = User::whereHas('roles', fn ($q) => $q->where('id', config('settings.drafting_role_id')))->where('status', true)->count('id');
         $serviceUsers = User::whereHas('roles', fn ($q) => $q->where('id', config('settings.service_role_id')))->where('status', true)->count('id');
@@ -165,7 +165,7 @@ class DashboardService extends Service
 
     private function scamsBySource()
     {
-        return DB::table('scams')->select(
+        return Scam::withoutGlobalScope(\App\Models\Scopes\NonRecycledScope::class)->toBase()->select(
             'scam_sources.id',
             'scam_sources.slug',
             'scam_sources.title',

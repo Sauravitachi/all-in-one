@@ -19,7 +19,8 @@
             @include('admin.layouts.components.datatable-header', [
                 'id' => 'roles-table',
                 'data' => [
-                    ['title' => 'Name', 'width' => '60%', 'classname' => 'text-start'],
+                    ['title' => 'Name', 'width' => '40%', 'classname' => 'text-start'],
+                    ['title' => 'Belongs To', 'width' => '20%'],
                     ['title' => 'Permissions Granted', 'width' => '15%'],
                     ['title' => 'Action', 'width' => '20%'],
                 ],
@@ -79,6 +80,13 @@
                         }
                     },
                     {
+                        data: 'owner',
+                        name: 'owner',
+                        searchable: false,
+                        orderable: false,
+                        render: $.fn.dataTable.render.text(),
+                    },
+                    {
                         data: 'permissions_count',
                         name: 'permissions_count',
                         searchable: false,
@@ -92,7 +100,7 @@
                         searchable: false,
                         orderable: false,
                         render: function(data, type, row, meta) {
-                            return Action.show(data) + Action.edit(data) + Action.delete(data);
+                            return Action.show(data) + (row.is_editable ? Action.edit(data) : '') + (row.is_editable && row.company_id ? Action.delete(data) : '');
                         }
                     },
                 ],

@@ -50,7 +50,7 @@ class SettingsController extends \App\Foundation\Controller
 
         }
 
-        $settings = Setting::where('tag', 'login')->get(['key', 'value'])->keyBy('key');
+        $settings = $this->service->available()->where('tag', 'login')->get(['key', 'value'])->keyBy('key');
 
         $this->activityLogService->visited('login settings');
 
@@ -59,7 +59,7 @@ class SettingsController extends \App\Foundation\Controller
 
     public function business(): View
     {
-        $settings = Setting::where('tag', 'business')->get(['key', 'value'])->keyBy('key');
+        $settings = $this->service->available()->where('tag', 'business')->get(['key', 'value'])->keyBy('key');
         $roles = Role::all(['id', 'name', 'is_admin']);
 
         return view('admin.settings.business', compact('settings', 'roles'));
@@ -74,7 +74,7 @@ class SettingsController extends \App\Foundation\Controller
 
     public function chatbot(): View
     {
-        $settings = Setting::where('tag', 'chatbot')->get(['key', 'value'])->keyBy('key');
+        $settings = $this->service->available()->where('tag', 'chatbot')->get(['key', 'value'])->keyBy('key');
 
         $this->activityLogService->visited('chatbot settings');
 

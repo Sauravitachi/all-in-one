@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Enums\CustomerEnquiryStatusType;
 use App\Enums\FreezeType;
 use App\Enums\ScamStatusType;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CustomerEnquiryFreeze extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *
@@ -70,6 +72,6 @@ class CustomerEnquiryFreeze extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withoutGlobalScope('company');
     }
 }

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Foundation\Model;
 
 class ScamRegistrationAmount extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *

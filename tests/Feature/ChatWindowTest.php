@@ -17,8 +17,10 @@ beforeEach(function () {
     Storage::fake('public');
     $this->travelTo('2027-01-05 13:30:00');
 
+    $company = App\Models\Company::create(['name' => 'Acme', 'timezone' => 'Asia/Kolkata']);
+
     [$this->asha, $this->ravi, $this->meera] = collect(['Asha', 'Ravi', 'Meera'])->map(fn ($name) => User::factory()->create([
-        'name' => $name, 'username' => strtolower($name), 'phone_number' => fake()->unique()->numerify('98########'), 'status' => true,
+        'company_id' => $company->id, 'name' => $name, 'username' => strtolower($name), 'phone_number' => fake()->unique()->numerify('98########'), 'status' => true,
     ]))->all();
 });
 

@@ -16,7 +16,7 @@ class ChangeCustomerEnquiryStatusRequest extends \App\Foundation\FormRequest
     public function rules(): array
     {
         return [
-            'status_id' => ['nullable', 'integer', Rule::exists('customer_enquiry_statuses', 'id')],
+            'status_id' => ['nullable', 'integer', Rule::exists('customer_enquiry_statuses', 'id')->where(in_company())],
             'type' => ['required', 'string', Rule::in(CustomerEnquiryStatusType::array())],
             'remark' => ['nullable', 'string', 'max:1000'],
         ];

@@ -21,13 +21,13 @@ class ScamTypeRequest extends \App\Foundation\FormRequest
                 'required',
                 'alpha_dash',
                 'max:250',
-                Rule::unique('scam_types', 'slug')->ignore($scamTypeId),
+                Rule::unique('scam_types', 'slug')->where(in_company())->ignore($scamTypeId),
             ],
             'title' => [
                 'required',
                 'string',
                 'max:250',
-                Rule::unique('scam_types', 'title')->ignore($scamTypeId),
+                Rule::unique('scam_types', 'title')->where(in_company())->ignore($scamTypeId),
             ],
             'is_default' => ['nullable'],
         ];

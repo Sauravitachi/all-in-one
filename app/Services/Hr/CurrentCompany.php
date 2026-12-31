@@ -2,25 +2,59 @@
 
 namespace App\Services\Hr;
 
-use App\Constants\Permission;
 use App\Models\Company;
 use App\Models\Hr\Employee;
 use App\Models\User;
+use App\Services\Tenancy;
+use Closure;
 
 /**
  * Which company the signed-in user is working in.
- * Company managers can switch; everyone else is fixed to the company that employs them.
+ * The platform owner can switch; everyone else is fixed to the company their login belongs to.
  */
 class CurrentCompany
 {
     public const SESSION_KEY = 'hr_company_id';
 
+    /** Request attribute: the company whose public website is being used. */
+    public const WEBSITE = 'website_company_id';
+
+    private static array $running = [];
+
+    /**
+     * Do some work for one company, whoever is signed in. For scheduled and queued work, and company setup.
+     */
+    public static function runFor(?int $companyId, Closure $callback): mixed
+    {
+        self::enter($companyId);
+
+        try {
+            return $callback();
+        } finally {
+            self::leave();
+        }
+    }
+
+    public static function enter(?int $companyId): void
+    {
+        self::$running[] = $companyId;
+    }
+
+    public static function leave(): void
+    {
+        array_pop(self::$running);
+    }
+
     public static function id(): ?int
     {
-        $user = auth()->user();
+        if (self::$running) {
+            return end(self::$running);
+        }
+
+        $user = Tenancy::user();
 
         if (! $user) {
-            return null;
+            return request()->attributes->get(self::WEBSITE);
         }
 
         $key = "hr_company:{$user->id}";
@@ -56,10 +90,8 @@ class CurrentCompany
 
     private static function resolve(User $user): ?int
     {
-        $ownCompany = self::employeeOf($user)?->company_id;
-
-        if (! $user->can(Permission::COMPANY_MANAGE->value)) {
-            return $ownCompany;
+        if (! $user->isPlatformOwner()) {
+            return $user->company_id;
         }
 
         $selected = request()->hasSession() ? request()->session()->get(self::SESSION_KEY) : null;
@@ -68,6 +100,6 @@ class CurrentCompany
             return (int) $selected;
         }
 
-        return $ownCompany ?? Company::min('id');
+        return $user->company_id ?? Company::min('id');
     }
 }

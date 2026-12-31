@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\BulkRecycleScamRequest;
 use App\Models\Scam;
 use App\Models\ScamActivity;
 use App\Models\Scopes\NonRecycledScope;
+use App\Services\Hr\CurrentCompany;
 use Illuminate\Support\Facades\DB;
 
 class BulkRecycleScam
@@ -17,13 +18,15 @@ class BulkRecycleScam
 
             $now = now();
 
-            $scamIds = $request->validated('scams', []);
+            // Only cases of this company
+            $scamIds = Scam::whereIn('id', $request->validated('scams', []))->pluck('id')->all();
 
             // markind old ones first
             Scam::whereIn('id', $scamIds)->update(['recycled_at' => $now]);
             ScamActivity::insert(array_map(function (int $scamId) use ($request, $now) {
                 return [
                     'scam_id' => $scamId,
+                    'company_id' => CurrentCompany::id(),
                     'description' => 'recycled scam',
                     'user_id' => $request->user()?->id,
                     'event' => ScamActivityEvent::RECYCLED,

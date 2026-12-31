@@ -4,6 +4,7 @@ use App\Http\Controllers\Customer\AuthController;
 use App\Http\Controllers\Customer\HomeController;
 use App\Http\Middleware\Customer\CustomerAuthMiddleware;
 use App\Http\Middleware\Customer\CustomerGuestMiddleware;
+use App\Http\Middleware\UseWebsiteCompany;
 
 $routes = function () {
 
@@ -30,7 +31,7 @@ $routes = function () {
 };
 
 if (app()->environment('production')) {
-    Route::domain('user.scamfreeindia.com')->name('customer.')->group($routes);
+    Route::middleware(UseWebsiteCompany::class)->domain('user.scamfreeindia.com')->name('customer.')->group($routes);
 } else {
-    Route::name('customer.')->group($routes);
+    Route::middleware(UseWebsiteCompany::class)->name('customer.')->group($routes);
 }

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Enums\ScamAssigneeType;
 use App\Foundation\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ScamAssigneeRecord extends Model
 {
+    use BelongsToCompany;
     /**
      * The name of the "updated at" column.
      *
@@ -69,7 +71,7 @@ class ScamAssigneeRecord extends Model
      */
     public function assignee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'assignee_id');
+        return $this->belongsTo(User::class, 'assignee_id')->withoutGlobalScope('company');
     }
 
     /**
@@ -77,7 +79,7 @@ class ScamAssigneeRecord extends Model
      */
     public function causer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'causer_id');
+        return $this->belongsTo(User::class, 'causer_id')->withoutGlobalScope('company');
     }
 
     /**

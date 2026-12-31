@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatbotLead extends Model
 {
+    use BelongsToCompany;
     public const PLATFORM_SCAMFREE = 'scamfree';
     public const PLATFORM_VELANTRIO = 'velantrio';
 

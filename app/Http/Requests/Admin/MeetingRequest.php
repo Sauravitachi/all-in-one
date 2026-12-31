@@ -21,7 +21,7 @@ class MeetingRequest extends FormRequest
             'scheduled_at' => ['required', 'date', 'after:-5 minutes', 'before:+1 year'],
             'duration_minutes' => ['required', 'integer', 'between:15,240'],
             'participants' => ['required', 'array', 'min:1', 'max:'.(config('calls.max_meeting_participants') - 1)],
-            'participants.*' => ['integer', 'distinct', Rule::notIn([$this->user()->id]), Rule::exists('users', 'id')->where('status', 1)],
+            'participants.*' => ['integer', 'distinct', Rule::notIn([$this->user()->id]), Rule::exists('users', 'id')->where('status', 1)->where('company_id', $this->user()->company_id)],
         ];
     }
 

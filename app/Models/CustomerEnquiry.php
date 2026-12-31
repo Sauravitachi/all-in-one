@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Foundation\Model;
 use App\Services\CustomerEnquiryService;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CustomerEnquiry extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *

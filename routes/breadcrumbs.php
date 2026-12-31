@@ -131,3 +131,14 @@ Bc::for('admin.meetings.index', function (BreadcrumbTrail $trail): void {
     $trail->parent('admin.dashboard');
     $trail->push('Meetings', route('admin.meetings.index'));
 });
+
+
+Bc::for('admin.companies', function (BreadcrumbTrail $trail): void {
+    $trail->parent('admin.dashboard');
+    $trail->push('Companies', route('admin.hr.companies.index'));
+});
+
+Bc::for('admin.company.edit', function (BreadcrumbTrail $trail): void {
+    $trail->parent('admin.dashboard');
+    $trail->push('Company Settings', route('admin.company.edit'));
+});

@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Admin\Hr;
 
-use App\Constants\Permission;
 use App\Models\Hr\Department;
-use App\Models\Hr\Employee;
 use App\Services\ActivityLogService;
 use App\Services\Hr\AttendanceService;
 use App\Services\Hr\CurrentCompany;
+use App\Services\Hr\EmployeeAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +18,7 @@ class AttendanceController extends \App\Foundation\Controller
 
     public static function middleware(): array
     {
-        return [permit(Permission::HR_ATTENDANCE_MANAGE)];
+        return [permit(EmployeeAccess::ATTENDANCE)];
     }
 
     public function index(Request $request): View
@@ -29,7 +28,9 @@ class AttendanceController extends \App\Foundation\Controller
         $month = $filters['month'] ?? now($company->timezone)->format('Y-m');
         $first = CarbonImmutable::createFromFormat('!Y-m', $month);
 
-        $employees = Employee::where('joined_on', '<=', $first->endOfMonth()->toDateString())
+        $allowed = fn () => EmployeeAccess::query($request->user(), EmployeeAccess::ATTENDANCE);
+
+        $employees = $allowed()->where('joined_on', '<=', $first->endOfMonth()->toDateString())
             ->where(fn ($q) => $q->whereNull('left_on')->orWhere('left_on', '>=', $first->toDateString()))
             ->when($filters['department_id'] ?? null, fn ($q, $id) => $q->where('department_id', $id))
             ->orderBy('name')
@@ -43,7 +44,7 @@ class AttendanceController extends \App\Foundation\Controller
             'departments' => Department::orderBy('name')->pluck('name', 'id'),
             'employees' => $employees,
             'rows' => $this->service->register($employees->getCollection(), $month),
-            'people' => Employee::whereNull('left_on')->orderBy('name')->pluck('name', 'id'),
+            'people' => $allowed()->whereNull('left_on')->orderBy('name')->pluck('name', 'id'),
             'today' => now($company->timezone)->toDateString(),
         ]);
     }
@@ -59,7 +60,7 @@ class AttendanceController extends \App\Foundation\Controller
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $employee = Employee::findOrFail($data['employee_id']);
+        $employee = EmployeeAccess::query($request->user(), EmployeeAccess::ATTENDANCE)->findOrFail($data['employee_id']);
         $attendance = $this->service->mark($employee, $data, $request->user());
         $this->activityLogService->updated("attendance of {$employee->name} on {$data['date']} to {$data['status']}", $attendance);
         $this->flashToast('success', "Attendance saved for {$employee->name}.");

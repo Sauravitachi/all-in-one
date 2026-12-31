@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Enums\ScamActivityEvent;
 use App\Enums\ScamStatusType;
 use App\Foundation\Model;
@@ -18,6 +19,7 @@ use Illuminate\Support\Collection;
 #[ScopedBy(NonRecycledScope::class)]
 class Scam extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     public const BASE_TRACK_NUMBER = 100000;
@@ -263,7 +265,7 @@ class Scam extends Model
      */
     public function salesAssignee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'sales_assignee_id');
+        return $this->belongsTo(User::class, 'sales_assignee_id')->withoutGlobalScope('company');
     }
 
     /**
@@ -279,7 +281,7 @@ class Scam extends Model
      */
     public function draftingAssignee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'drafting_assignee_id');
+        return $this->belongsTo(User::class, 'drafting_assignee_id')->withoutGlobalScope('company');
     }
 
     /**
@@ -295,7 +297,7 @@ class Scam extends Model
      */
     public function serviceAssignee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'service_assignee_id');
+        return $this->belongsTo(User::class, 'service_assignee_id')->withoutGlobalScope('company');
     }
 
     /**

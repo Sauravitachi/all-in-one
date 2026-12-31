@@ -198,9 +198,15 @@ enum Permission: string
     case SPECIALIZATION_DELETE = 'specialization:delete';
 
     // HRMS
-    case COMPANY_MANAGE = 'company:manage';
+    case COMPANY_MANAGE = 'company:manage'; // the platform owner: all companies
+    case COMPANY_ADMIN = 'company:admin'; // a company's own admin
     case HR_SETUP_MANAGE = 'hr_setup:manage';
     case HR_EMPLOYEE_MANAGE = 'hr_employee:manage';
     case HR_ATTENDANCE_MANAGE = 'hr_attendance:manage';
     case HR_LEAVE_MANAGE = 'hr_leave:manage';
+
+    // Only a person's own employees
+    case HR_EMPLOYEE_MANAGE_SELF = 'hr_employee:manage_self';
+    case HR_ATTENDANCE_MANAGE_SELF = 'hr_attendance:manage_self';
+    case HR_LEAVE_MANAGE_SELF = 'hr_leave:manage_self';
 }

@@ -38,6 +38,23 @@ $app->withMiddleware(function (Middleware $middleware) {
     ]);
 
     /**
+     * Public forms and the chatbot belong to one company's website
+     */
+    $middleware->appendToGroup('api', \App\Http\Middleware\UseWebsiteCompany::class);
+    $middleware->prependToPriorityList(
+        before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        prepend: \App\Http\Middleware\UseWebsiteCompany::class,
+    );
+
+    /**
+     * Check the company before any record in the address is looked up
+     */
+    $middleware->prependToPriorityList(
+        before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        prepend: \App\Http\Middleware\EnsureCompanyAccess::class,
+    );
+
+    /**
      * Skip csrf protection for these routes
      */
     $middleware->validateCsrfTokens(except: [

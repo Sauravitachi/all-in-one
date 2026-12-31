@@ -71,13 +71,14 @@ class UpdateStatusWithData
 
             $createdRegistration = null;
             if (($fieldName = ScamStatusFieldType::REGISTRATION_AMOUNT->name()) && $request->has($fieldName)) {
-                $scamRegistrationAmountIds = $request->validated($fieldName, []);
+                $scamRegistrationAmountIds = \App\Models\ScamRegistrationAmount::whereIn('id', $request->validated($fieldName, []) ?? [])->pluck('id')->all();
                 $scam->registrations()->delete();
                 if (!empty($scamRegistrationAmountIds)) {
                     $data = [];
                     foreach ($scamRegistrationAmountIds as $amountId) {
                         $data[] = [
                             'scam_id' => $scam->id,
+                            'company_id' => $scam->company_id,
                             'scam_registration_amount_id' => $amountId,
                             'causer_id' => Auth::id(),
                             'caused_at' => $now,
@@ -101,7 +102,7 @@ class UpdateStatusWithData
             // Registration notification logic (only if status is 'registered' and registration was created)
             if ($scamStatus->slug === 'registered' && $createdRegistration) {
                 \DB::afterCommit(function () use ($createdRegistration) {
-                    $activeUsers = \App\Models\User::query()->where('status', 1)->get();
+                    $activeUsers = \App\Models\User::whereCaseStaff()->where('status', 1)->get();
                     foreach ($activeUsers as $user) {
                         $alreadyNotified = $user->notifications()
                             ->where('type', \App\Notifications\ScamStatusRegisteredNotification::class)

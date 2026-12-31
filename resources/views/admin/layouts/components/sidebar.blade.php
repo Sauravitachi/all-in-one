@@ -6,6 +6,9 @@
         </button>
         <div class="navbar-brand navbar-brand-autodark">
             <a href="{{ route('admin.home') }}" class="text-white mt-2">
+                @if (config('settings.brand_logo'))
+                    <img src="{{ config('settings.brand_logo') }}" alt="" style="max-height: 32px; max-width: 120px" class="me-2">
+                @endif
                 {{ config('settings.brand_name') }}
             </a>
         </div>

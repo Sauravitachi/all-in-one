@@ -19,7 +19,7 @@
             <div class="col-md-6"><x-admin.input name="code" label="Employee code" maxlength="30" placeholder="Leave empty to create one" :value="old('code', $employee->code)" /></div>
             <div class="col-md-6"><x-admin.input type="email" name="email" label="Email" maxlength="150" :value="old('email', $employee->email)" /></div>
             <div class="col-md-6"><x-admin.input name="phone" label="Phone" maxlength="30" :value="old('phone', $employee->phone)" /></div>
-            @foreach (['department_id' => ['Department', $departments], 'designation_id' => ['Designation', $designations], 'shift_id' => ['Shift', $shifts], 'manager_id' => ['Manager', $managers], 'user_id' => ['Login', $logins]] as $field => [$label, $options])
+            @foreach (['department_id' => ['Department', $departments], 'designation_id' => ['Designation', $designations], 'shift_id' => ['Shift', $shifts], 'manager_id' => ['Manager', $managers], 'hr_id' => ['HR in charge', $hrPeople], 'user_id' => ['Login', $logins]] as $field => [$label, $options])
                 @if ($options !== null)
                     <div class="col-md-6"><x-admin.select :name="$field" :label="$label" placeholder="None" :options="$options->all()" :selected="old($field, $employee->$field)" /></div>
                 @endif

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Enums\CustomerEnquiryStatusType;
 use App\Foundation\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CustomerEnquiryStatusRecord extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *
@@ -65,6 +67,6 @@ class CustomerEnquiryStatusRecord extends Model
      */
     public function causer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'causer_id');
+        return $this->belongsTo(User::class, 'causer_id')->withoutGlobalScope('company');
     }
 }

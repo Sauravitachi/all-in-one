@@ -20,6 +20,11 @@
         <div class="col-12">
             <x-admin.input name='name' label='Role Name' placeholder='Enter role name' :value="$role?->name" required />
         </div>
+        @if (!$isUpdate && $companies)
+            <div class="col-12">
+                <x-admin.select name="company_id" label="Company" :options="$companies->all()" placeholder="Shared by all companies" />
+            </div>
+        @endif
         <div class="rol-12 my-3">
             <input type="hidden" name="is_admin" value="0">
             <x-admin.checkbox name='is_admin' label='Is Admin?' value="1" :checked="$role?->is_admin" />

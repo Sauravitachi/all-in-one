@@ -30,7 +30,7 @@ class MeetingController extends \App\Foundation\Controller
         return view('admin.meetings.index', [
             'upcoming' => $upcoming->sortBy('scheduled_at'),
             'past' => $past->take(20),
-            'users' => User::where('status', true)->whereKeyNot($user->id)->orderBy('name')->get(['id', 'name']),
+            'users' => User::colleaguesOf($user)->where('status', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

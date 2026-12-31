@@ -14,14 +14,15 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $role = Role::create(['name' => 'Staff']);
+    $company = App\Models\Company::create(['name' => 'Acme', 'timezone' => 'Asia/Kolkata']);
     // The menu checks every permission, so all of them must exist
     foreach (App\Constants\Permission::cases() as $permission) {
         Permission::findOrCreate($permission->value);
     }
     $role->givePermissionTo('admin_panel');
 
-    [$this->asha, $this->ravi, $this->meera] = collect(['Asha', 'Ravi', 'Meera'])->map(function ($name) use ($role) {
-        $user = User::factory()->create(['name' => $name, 'username' => strtolower($name), 'phone_number' => fake()->unique()->numerify('98########'), 'status' => true]);
+    [$this->asha, $this->ravi, $this->meera] = collect(['Asha', 'Ravi', 'Meera'])->map(function ($name) use ($role, $company) {
+        $user = User::factory()->create(['company_id' => $company->id, 'name' => $name, 'username' => strtolower($name), 'phone_number' => fake()->unique()->numerify('98########'), 'status' => true]);
         $user->assignRole($role);
 
         return $user;

@@ -12,6 +12,13 @@ class AdminAuthService extends Service
 {
     public function canLogin(User|AuthUser $admin): LoginPermit
     {
+        if (! $admin->hasActiveCompany()) {
+            return new LoginPermit(
+                canLogin: false,
+                message: 'Your company\'s account is not active.'
+            );
+        }
+
         if ($admin->cannot(Permission::ADMIN_PANEL->value)) {
             return new LoginPermit(
                 canLogin: false,

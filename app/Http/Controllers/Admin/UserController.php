@@ -9,11 +9,13 @@ use App\Http\Requests\Admin\ChangeAccountPasswordRequest;
 use App\Http\Requests\Admin\UserForceReleaseFreezeRequest;
 use App\Http\Requests\Admin\UserRequest;
 use App\Models\AutoScamAssignRecord;
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\Scam;
 use App\Models\User;
 use App\Models\UserScamStatusFreeze;
 use App\Services\ActivityLogService;
+use App\Services\Hr\CurrentCompany;
 use App\Services\ResponseService;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
@@ -42,6 +44,8 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
         return [
             permit(PermissionConstant::USER_LIST, only: ['index']),
             permit(PermissionConstant::USER_CREATE, only: ['create', 'store']),
+            permit([PermissionConstant::USER_UPDATE, PermissionConstant::UPDATE_ALL_USERS_DETAILS], only: ['edit', 'update', 'changeStatus']),
+            permit(PermissionConstant::SALES_MANAGEMENT, only: ['setTarget']),
             permit(PermissionConstant::USER_DELETE, only: ['destroy']),
             permit(PermissionConstant::LOGIN_AS_USER, only: ['loginAsUser']),
         ];
@@ -58,7 +62,8 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
 
         $this->activityLogService->visited('users');
 
-        $roles = Role::orderBy('name', 'asc')->get(['id', 'name']);
+        $roles = Role::with('company:id,name')->orderBy('name')->get();
+
         return view('admin.users.index', compact('roles'));
     }
 
@@ -69,14 +74,11 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
     {
         $this->activityLogService->visited('create user');
 
-        $user = $request->user();
+        $company = $this->companyForNewUser($request);
+        $companies = $request->user()->isPlatformOwner() ? Company::orderBy('name')->pluck('name', 'id') : null;
+        $roles = $this->service->assignableRoles($request->user(), $company);
 
-        $roles = Role::whereIn(
-            'id',
-            json_decode($user->roles->first()?->user_creatable_roles ?? '[]')
-        )->get(['id', 'name']);
-
-        return view('admin.users.create', compact('roles'));
+        return view('admin.users.create', compact('roles', 'company', 'companies'));
     }
 
     /**
@@ -143,13 +145,15 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(User $user): View
+    public function edit(Request $request, User $user): View
     {
+        $this->ensureCanManage($request, $user);
+
         $this->activityLogService->visited('update user');
 
-        $user->load('roles');
+        $user->load('roles', 'company');
 
-        $roles = Role::all();
+        $roles = $this->service->assignableRoles($request->user(), $user->company, $user);
 
         return view('admin.users.edit', compact('user', 'roles'));
     }
@@ -159,6 +163,8 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
      */
     public function update(UserRequest $request, User $user): JsonResponse
     {
+        $this->ensureCanManage($request, $user);
+
         $update = $this->service->update($user, $request);
         if (! $update) {
             return $this->responseService->json(success: true, toast: ['type' => 'warning', 'message' => 'No Changes Made!']);
@@ -174,8 +180,10 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
+        $this->ensureCanManage($request, $user);
+
         if ($this->service->isDeletable($user) && $this->service->delete($user)) {
             $toast = ['type' => 'success', 'message' => 'User deleted!'];
             $this->activityLogService->deleted('user', $user);
@@ -191,6 +199,8 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
      */
     public function changeStatus(Request $request, User $user): JsonResponse
     {
+        $this->ensureCanManage($request, $user);
+
         $request->validate(['status' => 'required|boolean']);
 
         // Cleared even if the user is already off, so switching off overnight also lasts past the morning job
@@ -204,6 +214,10 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
 
     public function changePassword(ChangeAccountPasswordRequest $request, User $user): JsonResponse
     {
+        // Knowing your own password only lets you change your own
+        abort_unless($user->is($request->user()) || $request->user()->can(PermissionConstant::CHANGE_ALL_USERS_PASSWORD), 403);
+        $this->ensureCanManage($request, $user);
+
         $this->service->changePassword($request, $user);
 
         $this->activityLogService->updated('user password', $user);
@@ -222,6 +236,7 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
     {
         // if already logged in as other user... cannnot do it again
         abort_if(session()->has('user_login'), 400, 'Cannot Login, already logged in as other user.');
+        abort_unless($user->hasActiveCompany(), 400, 'Cannot Login, this company is switched off.');
         // if trying to log in own user account
         abort_if(Auth::id() === $user->id, 400, 'Cannot login your own account.');
         $this->activityLogService->log(description: 'Logged in as other user', event: ActivityEvent::LOGIN_AS_USER, properties: ['user_id' => $user->id]);
@@ -279,6 +294,23 @@ class UserController extends \App\Foundation\Controller implements HasMiddleware
                 'user_type' => $userType,
             ]
         );
+    }
+
+    private function ensureCanManage(Request $request, User $user): void
+    {
+        abort_unless($request->user()->canManageLogin($user), 403, 'Only the platform owner or a company admin can change this login.');
+    }
+
+    /**
+     * The platform owner picks the company. Everyone else adds people to their own.
+     */
+    private function companyForNewUser(Request $request): ?Company
+    {
+        if (! $request->user()->isPlatformOwner()) {
+            return $request->user()->company;
+        }
+
+        return Company::find($request->integer('company_id')) ?? CurrentCompany::get();
     }
 
     public function setTarget(Request $request, User $user): JsonResponse

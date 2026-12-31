@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Foundation\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ScamFile extends Model
 {
+    use BelongsToCompany;
     /**
      * The attributes that are mass assignable.
      *
@@ -32,6 +34,6 @@ class ScamFile extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withoutGlobalScope('company');
     }
 }

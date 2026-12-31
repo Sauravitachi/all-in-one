@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Models\BelongsToCompany;
 use App\Contracts\UserDetailTextContract;
 use App\Contracts\WhatsappProfileContract;
 use App\Foundation\Model;
@@ -14,6 +15,7 @@ use Rinvex\Country\CountryLoader;
 
 class Customer extends Model implements UserDetailTextContract, WhatsappProfileContract
 {
+    use BelongsToCompany;
     use HasFactory, HasPhoneNumber;
 
     public const BASE_TRACK_NUMBER = 100000;
